@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.ehpk
+backend/data.json
+.env
+.DS_Store

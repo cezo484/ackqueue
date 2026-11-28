@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AckQueue for Telegram</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #07110c;
+        --panel: rgba(16, 36, 27, 0.88);
+        --panel-2: rgba(24, 54, 40, 0.72);
+        --line: rgba(139, 255, 190, 0.22);
+        --text: #ecfff4;
+        --muted: #a8cbb7;
+        --accent: #7dffb0;
+        --accent-2: #b9ffd2;
+        --danger: #ffd2a8;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 18% 0%, rgba(125, 255, 176, 0.18), transparent 34rem),
+          radial-gradient(circle at 88% 12%, rgba(84, 214, 255, 0.12), transparent 28rem),
+          linear-gradient(145deg, #07110c, #0a1d14 52%, #06100b);
+      }
+      main {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 34px 0 42px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 22px;
+        align-items: end;
+        margin-bottom: 22px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 8px 0 10px;
+        font-size: clamp(38px, 6vw, 72px);
+        line-height: 0.95;
+        letter-spacing: -0.055em;
+      }
+      .lede {
+        max-width: 680px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 15px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(7, 17, 12, 0.72);
+        color: var(--accent-2);
+        font-weight: 750;
+        box-shadow: var(--shadow);
+        white-space: nowrap;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 18px var(--accent);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        background: linear-gradient(160deg, var(--panel), rgba(9, 24, 17, 0.92));
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .panel-head strong { font-size: 15px; letter-spacing: 0.02em; }
+      .panel-head span { color: var(--muted); font-size: 13px; }
+      .glasses-wrap { padding: 20px; }
+      .glasses {
+        position: relative;
+        aspect-ratio: 2 / 1;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 22px;
+        background:
+          radial-gradient(circle at 50% 42%, rgba(125, 255, 176, 0.10), transparent 42%),
+          #020604;
+        border: 1px solid rgba(125, 255, 176, 0.28);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03), inset 0 0 90px rgba(125,255,176,0.08);
+        color: #9dffc0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .glasses::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.025) 0 1px, transparent 1px 4px);
+        pointer-events: none;
+      }
+      .g-top, .g-card, .g-actions, .g-footer { position: absolute; left: 3.2%; right: 3.2%; }
+      .g-top {
+        top: 4.2%;
+        height: 15%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 3.4%;
+        border: 1px solid rgba(125,255,176,0.42);
+        border-radius: 12px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+      .g-card {
+        top: 23%;
+        height: 58%;
+        padding: 4.2% 4.6%;
+        border: 2px solid rgba(157,255,192,0.72);
+        border-radius: 16px;
+        transition: opacity 180ms ease, transform 180ms ease, filter 180ms ease;
+      }
+      .g-card.is-changing { opacity: 0.45; transform: translateX(10px); filter: blur(0.4px); }
+      .g-kicker { font-size: clamp(10px, 1.45vw, 15px); letter-spacing: 0.13em; color: #d9ffe6; font-weight: 800; }
+      .g-title { margin-top: 2.6%; font-size: clamp(15px, 2.2vw, 25px); font-weight: 850; color: #eafff1; }
+      .g-message { margin-top: 3.2%; font-size: clamp(14px, 2vw, 23px); line-height: 1.38; color: #b9ffd2; }
+      .g-meta { margin-top: 4%; font-size: clamp(10px, 1.35vw, 14px); color: rgba(185,255,210,0.72); }
+      .g-actions {
+        top: 23%;
+        height: 58%;
+        padding: 2.4% 4.6%;
+        border: 2px solid rgba(157,255,192,0.72);
+        border-radius: 16px;
+        display: none;
+      }
+      .g-actions.is-open { display: block; }
+      .g-action {
+        padding: 1.05% 2.4%;
+        border-radius: 9px;
+        font-size: clamp(11px, 1.45vw, 17px);
+        line-height: 1.25;
+        color: rgba(217,255,230,0.78);
+      }
+      .g-action.is-selected {
+        background: rgba(125,255,176,0.16);
+        color: #f2fff6;
+        outline: 1px solid rgba(157,255,192,0.5);
+      }
+      .g-footer {
+        bottom: 4%;
+        height: 11%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(125,255,176,0.32);
+        border-radius: 10px;
+        font-size: clamp(9px, 1.25vw, 13px);
+        letter-spacing: 0.06em;
+        color: rgba(217,255,230,0.78);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 0 20px 20px;
+      }
+      button, input, select, textarea {
+        font: inherit;
+      }
+      button {
+        border: 1px solid rgba(125,255,176,0.32);
+        border-radius: 999px;
+        padding: 10px 15px;
+        background: rgba(125,255,176,0.10);
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 750;
+        transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+      }
+      button:hover { transform: translateY(-1px); background: rgba(125,255,176,0.18); }
+      button.primary { background: var(--accent); color: #062112; border-color: transparent; }
+      .setup { padding: 20px; display: grid; gap: 16px; }
+      label { display: grid; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 700; }
+      input, textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 13px;
+        background: rgba(3, 10, 7, 0.72);
+        color: var(--text);
+        outline: none;
+      }
+      input:focus, textarea:focus { border-color: rgba(125,255,176,0.62); box-shadow: 0 0 0 4px rgba(125,255,176,0.10); }
+      .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+      .queue-list { display: grid; gap: 10px; padding: 0 20px 20px; }
+      .queue-item {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 13px 14px;
+        background: rgba(255,255,255,0.025);
+      }
+      .queue-item strong { display: block; margin-bottom: 4px; }
+      .queue-item span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+      .toast {
+        min-height: 22px;
+        color: var(--accent-2);
+        font-size: 13px;
+        font-weight: 750;
+      }
+      @media (max-width: 860px) {
+        .hero, .layout { grid-template-columns: 1fr; }
+        .status-pill { justify-self: start; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Even G2 · Messaging &amp; News</div>
+          <h1>AckQueue</h1>
+          <p class="lede">Telegram team messages that need action, distilled into one calm card on your glasses. Claim it, reply, snooze it, or mark it done without opening your phone.</p>
+        </div>
+        <div class="status-pill"><span class="dot"></span><span id="connectionStatus">Connecting</span></div>
+      </section>
+
+      <section class="layout">
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Glasses preview</strong>
+            <span id="queueSummary">No cards yet</span>
+          </div>
+          <div class="glasses-wrap">
+            <div class="glasses" aria-label="AckQueue glasses preview">
+              <div class="g-top"><span>ACKQUEUE</span><span id="gOpenCount">0 OPEN</span></div>
+              <div class="g-card" id="gCard">
+                <div class="g-kicker" id="gKicker">READY</div>
+                <div class="g-title" id="gTitle">Waiting for messages</div>
+                <div class="g-message" id="gMessage">Actionable Telegram messages will appear here.</div>
+                <div class="g-meta" id="gMeta">Scroll for the next card. Tap for actions.</div>
+              </div>
+              <div class="g-actions" id="gActions"></div>
+              <div class="g-footer" id="gFooter">Scroll: next&nbsp;&nbsp;·&nbsp;&nbsp;Tap: actions&nbsp;&nbsp;·&nbsp;&nbsp;2x tap: exit</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button id="prevBtn" type="button">Previous</button>
+            <button id="nextBtn" type="button">Next</button>
+            <button id="tapBtn" class="primary" type="button">Tap</button>
+            <button id="doubleBtn" type="button">Double tap</button>
+            <button id="claimBtn" type="button">Long press: Claim</button>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel-head">
+            <strong>Phone setup</strong>
+            <span>Local demo ready</span>
+          </div>
+          <form class="setup" id="setupForm">
+            <label>
+              Backend URL
+              <input id="apiUrl" name="apiUrl" autocomplete="url" />
+            </label>
+            <label>
+              Pairing token
+              <input id="pairingToken" name="pairingToken" type="password" autocomplete="off" placeholder="Optional" />
+            </label>
+            <button class="primary" type="submit">Save and reconnect</button>
+            <div class="toast" id="toast"></div>
+            <p class="hint">Demo mode works without a Telegram token. For real Telegram messages, run the backend with <code>TELEGRAM_BOT_TOKEN</code> and add the bot to a private group.</p>
+          </form>
+          <form class="setup" id="demoForm">
+            <label>
+              Demo message
+              <textarea id="demoText" rows="3">Pump 3 is down. Can someone check it today?</textarea>
+            </label>
+            <button type="submit">Send demo message</button>
+          </form>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
